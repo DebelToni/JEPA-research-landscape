@@ -4,26 +4,25 @@
 
 `runtime/` is excluded from Git. It owns the SQLite catalogue, downloaded source artifacts, normalized documents, model responses, extraction checkpoints, model configuration, run receipts, deployment recovery and immutable site releases. Preserve it independently of the public source repository. The public dataset is reproducible from this state but is not a replacement for the evidence cache or source ledger.
 
-The deployed origin uses `deploy/jepa-landscape-site.service`, loopback port 40173 and the existing public tunnel connector. The origin serves static published files and a read-only agent API over that same snapshot. There is no public processing endpoint. The selected connector/DNS configuration and exact rollback objects are retained privately under `runtime/deploy/`; do not commit them.
+The deployed origin serves static published files and a read-only agent API over that same snapshot, using the existing public tunnel connector. There is no public processing endpoint. The selected connector/DNS configuration and exact rollback objects are retained privately under `runtime/deploy/`; do not commit them.
 
 ## Model adapter
 
-`scripts/model-call.mjs` takes one bounded JSON request on stdin and returns response text, stop status and actual provider-returned usage. It loads no personal agent session, tools, resource loader or context files. It resolves the selected Codex OAuth account through `ModelRuntime`; missing credentials or models fail rather than switching providers.
+`scripts/model-call.mjs` takes one bounded JSON request on stdin and returns response text, stop status and actual provider-returned usage. It loads no personal agent session, tools, resource loader or context files. Historically it resolved the selected Codex OAuth account through `ModelRuntime`; verify the migrated adapter and deployment before processing live papers.
 
-Set these variables in an ignored env file:
+Use the installed Pi Next `createProxyProvider` only. Configure these variables in an ignored env file:
 
 | Variable | Meaning |
 | --- | --- |
-| `PI_MODULES_DIR` | Directory containing installed `pi-ai/` and `pi-coding-agent/` packages |
+| `JEPA_PROVIDER` | `codex-proxy` |
 | `JEPA_PROFILE_PATH` | JSON `{model, thinking, serviceTier}` resolved from the operator's model policy |
-| `JEPA_PROVIDER` | Exact chosen Codex account/provider ID |
-| `JEPA_AUTH_PATH` | Existing Pi credential store; do not copy tokens into the project |
-| `JEPA_MODELS_PATH` | Optional isolated model config, e.g. an empty `{"providers":{}}` file |
-| `JEPA_MODELS_STORE_PATH` | Optional private copy of Pi's cached catalog |
+| `JEPA_PI_RELEASE` | Installed Pi Next directory providing `createProxyProvider` |
+| `JEPA_PROXY_URL` | Loopback HTTP origin of the proxy |
+| `JEPA_PROXY_TOKEN_FILE` | Owner-only file containing the synthetic local proxy bearer, never an upstream OAuth token |
 | `JEPA_CHUNK_CHARS` | Document chunk size; deployment uses 45000 |
 | `JEPA_MAX_TOKENS` | Per-call output cap; deployment uses 16000 |
 
-The installed runtime treats `modelsPath:null` as an in-memory model catalog even when a models-store path is supplied. To restore models newer than its built-in catalog, provide both isolated model configuration and catalog paths, and wrap the runtime's restored Codex provider rather than a bare built-in provider. Never invent a model ID or silently substitute a model when resolution fails.
+Calls use tool-free, immediate native Codex Responses SSE. They are connection-bound, with no durable replay; an interrupted request can have an unknown upstream outcome. The proxy owns policy and upstream routing, including any permitted routing decisions. JEPA must not access upstream credentials directly, use API keys as substitutes, or implement its own account rotation, provider switching or paid-API fallback. Missing configuration or model resolution fails visibly. Do not publish bearer values, private paths or proxy addresses.
 
 Provider usage may include catalog-estimated dollar costs. These are **not subscription charges**. Run receipts retain token/call usage and mark charges unknown. The operator's actual subscription observations govern continuation. No Codex usage cap was requested for the first night's work; duration limits bound process lifecycle, not token spending.
 

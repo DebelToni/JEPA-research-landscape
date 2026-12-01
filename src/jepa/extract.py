@@ -1,6 +1,6 @@
 """Chunked, checkpointed per-paper extraction using scripts/model-call.mjs.
 
-Environment: JEPA_MODEL_ADAPTER (optional script override), JEPA_CHUNK_CHARS
+Environment: JEPA_CHUNK_CHARS
 (default 18000), JEPA_MAX_TOKENS (12000); adapter runtime configuration documented
 in scripts/model-call.mjs. A resolved profile JSON is frozen at job start.
 Failed chunks are retried only on a later explicit extract_paper invocation.
@@ -235,13 +235,16 @@ def validated_call(payload, document, directory, label, deadline, env, parse):
 
 def call_model(payload: dict, timeout: float, env: dict) -> dict:
     try:
-        result = subprocess.run(["node", env.get("JEPA_MODEL_ADAPTER", str(ADAPTER_PATH))],
+        # No interactive Pi preloads, upstream credentials, or ambient provider overrides.
+        keys = ('PATH', 'HOME', 'JEPA_PROFILE_PATH', 'JEPA_PROVIDER', 'JEPA_PI_RELEASE',
+                'JEPA_PROXY_URL', 'JEPA_PROXY_TOKEN_FILE', 'JEPA_TRANSPORT')
+        result = subprocess.run(["node", str(ADAPTER_PATH)],
                                 input=json.dumps(payload), text=True, capture_output=True,
-                                timeout=timeout, env=env)
+                                timeout=timeout, env={k: env[k] for k in keys if k in env})
     except OSError as error:
-        raise ProviderUnavailable("Selected-account model adapter unavailable") from error
+        raise ProviderUnavailable("Pi Proxy model adapter unavailable") from error
     if result.returncode:
-        raise ProviderUnavailable("Selected-account model adapter failed")
+        raise ProviderUnavailable("Pi Proxy model adapter failed")
     try:
         response = json.loads(result.stdout)
         if not isinstance(response, dict) or response.get("stopReason") not in {
@@ -275,7 +278,7 @@ def extract_paper(paper: dict, document: dict, root: Path, timeout: float = 300)
     chunks = chunk_document(document, int(env.get("JEPA_CHUNK_CHARS", "18000")))
     doc_hash = digest(json.dumps(document, sort_keys=True).encode())
     try:
-        adapter_hash = digest(Path(env.get("JEPA_MODEL_ADAPTER", str(ADAPTER_PATH))).read_bytes())
+        adapter_hash = digest(ADAPTER_PATH.read_bytes())
     except OSError as error:
         raise ProviderUnavailable("Selected-account adapter unavailable") from error
     config = {"profile": profile, "provider": env.get("JEPA_PROVIDER"),

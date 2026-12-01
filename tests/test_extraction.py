@@ -159,7 +159,7 @@ def test_real_adapter_subprocess_and_resume(monkeypatch, tmp_path):
     adapter.write_text("""
 import {readFile, writeFile} from 'node:fs/promises';
 let input=''; for await (const part of process.stdin) input+=part;
-if(input.includes(process.env.JEPA_TEST_SECRET)) process.exit(2);
+if(process.env.JEPA_TEST_SECRET || input.includes('DO_NOT_INCLUDE_AMBIENT_SECRETS')) process.exit(2);
 const profile=JSON.parse(await readFile(process.env.JEPA_PROFILE_PATH,'utf8'));
 if(profile.model!=='fixture') process.exit(3);
 const response=%s;
@@ -169,7 +169,7 @@ if (JSON.parse(input).system.startsWith('Reconcile')) {
 }
 process.stdout.write(JSON.stringify(response));
 """ % json.dumps(output))
-    monkeypatch.setenv("JEPA_MODEL_ADAPTER", str(adapter))
+    monkeypatch.setattr(x, "ADAPTER_PATH", adapter)
     monkeypatch.setenv("JEPA_PROFILE_PATH", str(profile))
     monkeypatch.setenv("JEPA_TEST_SECRET", "DO_NOT_INCLUDE_AMBIENT_SECRETS")
     result = x.extract_paper({}, doc, tmp_path / "runtime")

@@ -10,9 +10,9 @@ A continuously growing catalogue of JEPA and related predictive/world-model rese
 - Streaming local arXiv metadata JSONL import with filtering and persisted offsets, plus read-only import from retained scholarly SQLite graphs. Large snapshots are never downloaded automatically.
 - SQLite identity/source/version ledger, identifier-conflict quarantine, proposal-only AI identity reviews, FTS5, resumable jobs and citation edges. Bibliography links provide citation discovery without spending OpenAlex requests.
 - Sandboxed LaTeX/HTML/PDF acquisition and structured document blocks. HTML tables preserve row/cell spans; raw LaTeX and low-fidelity PDF extraction remain explicitly flagged.
-- Selected-account Codex calls through Pi, chunk checkpoints, bounded validation repairs and within-paper reconciliation. Contributions, questions, mechanisms, assumptions, theory, limitations, future work, hypotheses, experimental findings and artifacts are structured JSON. Findings explain the results and retain a few decisive numbers, rather than reproducing full source tables.
+- Codex calls through Pi, chunk checkpoints, bounded validation repairs and within-paper reconciliation. The proxy migration contract is described below; its live deployment is not established by this documentation update. Contributions, questions, mechanisms, assumptions, theory, limitations, future work, hypotheses, experimental findings and artifacts are structured JSON. Findings explain the results and retain a few decisive numbers, rather than reproducing full source tables.
 - Source-location and literal-value checks, provisional rubric scores, separate relevance and extraction status. AI source checks are not independent reproduction or human review.
-- Time-boxed parallel processing with usage receipts. No unattended schedule, account rotation or paid-API fallback.
+- Time-boxed parallel processing with usage receipts. No unattended schedule or JEPA-owned account rotation or paid-API fallback.
 - Rights-aware static exports, searchable React catalogue, prerendered paper pages, local citation graphs and downloadable JSON/JSONL/Markdown.
 - Public read-only agent API over the published snapshot: lexical BM25 search, filters, scores, full paper records, citation neighbors, facets and snapshot-pinned pagination. It never opens the private working database or invokes models.
 - A versioned, controlled taxonomy with stable category IDs, hierarchical browsing and append-only classification provenance. Raw model tags remain private. Scientific extractions are not rerun merely to change categories.
@@ -65,7 +65,7 @@ uv run jepa discover --source arxiv --query 'all:JEPA' --limit 100
 uv run jepa status
 ```
 
-Configure the selected Pi model provider as described in [operations](OPERATIONS.md). Model processing is a manually started run, not a background service:
+The migration uses the installed Pi Next `createProxyProvider` with `JEPA_PROVIDER=codex-proxy`, `JEPA_PROFILE_PATH`, `JEPA_PI_RELEASE`, `JEPA_PROXY_URL` and `JEPA_PROXY_TOKEN_FILE`; see [operations](OPERATIONS.md). Calls are tool-free immediate native Codex Responses SSE, connection-bound without durable replay. The proxy owns policy and upstream routing; JEPA has no direct upstream access, keys or fallback. Verify the adapter and deployment before processing live papers. Model processing is a manually started run, not a background service:
 
 ```sh
 uv run jepa --env-file runtime/config.env screen --seconds 600 --limit 400
@@ -74,7 +74,7 @@ uv run jepa export
 cd site && npm ci && npm run build
 ```
 
-Do not use Codex OAuth tokens as ordinary OpenAI API keys. The adapter requires a compatible installed Pi runtime and explicit account/model selection; it does not bundle a personal runtime or credentials.
+Do not use Codex OAuth tokens as ordinary OpenAI API keys or give them to JEPA.
 
 ## Test
 

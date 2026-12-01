@@ -8,7 +8,7 @@ Design snapshot: 2026-11-07. Implementation has begun; [README.md](README.md) an
 - Broad coverage of JEPA and related research: predictive representations, action-conditioned dynamics, world models, predictive VLA/robotics, generative world models, physics-informed simulation and system identification. Adjacent work needs an explicit connection, not necessarily the word JEPA.
 - Continuous acquisition and curation. No fixed-size corpus, mandatory pilot, or staged corpus release. Individual records become publishable as they satisfy their checks; discovery keeps running alongside processing.
 - Runs start manually and have an explicit time budget. Measure actual throughput and Codex Pro usage; Anton can authorize another block, such as 20 hours. No automatic schedule initially.
-- Use the selected Codex Pro account and small/low-thinking models through Pi's provider runtime. Treat subscription capacity as the intended large-scale resource, not a hypothetical per-token dollar budget. Actual provider throttling still applies; do not rotate accounts or silently switch to paid API billing.
+- Originally selected Codex Pro account calls through Pi's provider runtime; migrate to installed Pi Next `createProxyProvider` with `codex-proxy`, using centrally resolved small/low-thinking profiles. Treat subscription capacity as the intended large-scale resource, not a hypothetical per-token dollar budget. Actual provider throttling still applies. Proxy owns policy and upstream routing; JEPA has no direct upstream access, keys, account rotation or paid API fallback.
 - Honor free quotas on external APIs, particularly OpenAlex. The credential location was supplied during implementation; secrets remain outside the public repository.
 - Cross-paper scientific analysis, discovery of research gaps across the corpus, and generated synthesis are **out of scope**. Citation edges, search indexes, taxonomy and per-paper appraisal are in scope.
 
@@ -132,7 +132,7 @@ Use explicit null reasons: `not_reported`, `not_applicable`, `unavailable`, `amb
 
 ## 5. AI execution: scripts by default, bounded agents when useful
 
-Reuse Pi's **ModelRuntime** and existing Codex provider, not a home-grown OAuth client. A ChatGPT/Codex subscription credential is not an ordinary `OPENAI_API_KEY`; it must use the supported Codex provider path. Public code accepts configurable provider/model selection without bundling personal auth files, account labels, private imports or machine-specific paths. Validate the installed Pi adapter before processing live papers.
+Use installed Pi Next `createProxyProvider` with `JEPA_PROVIDER=codex-proxy`, `JEPA_PROFILE_PATH`, `JEPA_PI_RELEASE`, `JEPA_PROXY_URL` and `JEPA_PROXY_TOKEN_FILE`, as specified in [OPERATIONS.md](OPERATIONS.md). The bearer is a synthetic local token in an owner-only file, not an upstream credential. Calls are tool-free immediate native Codex Responses SSE, connection-bound without durable replay. The proxy owns policy and upstream routing; JEPA must not directly access upstream credentials, use API keys as substitutes or implement its own fallback. Validate the migrated adapter before processing live papers; the original direct `ModelRuntime` design is historical.
 
 Use three levels:
 
@@ -178,7 +178,7 @@ Default assessments are explicitly AI-generated and provisional. Mechanical vali
 
 Use independent resumable queues for discover, resolve, screen, acquire, parse, extract, validate, appraise and publish. Job identity includes work/version, input hashes and stage/prompt/parser/schema versions. Cache completed identical jobs; new paper versions or prompt changes invalidate only affected outputs.
 
-A run has a start time, hard stop deadline, selected account/model configuration, concurrency limit and provider budgets. Reserve cleanup time within the authorized duration; lease only work whose bounded call timeout fits the remaining window. At cutoff, abort outstanding requests and checkpoint unfinished jobs, recording unknown remote completion/usage rather than claiming cancellation guarantees zero further provider work. No extra processing grace period unless authorized. Restarting resumes unfinished jobs instead of redownloading the corpus. Do not describe a queued job as completed.
+A run has a start time, hard stop deadline, resolved model configuration, concurrency limit and provider budgets. Reserve cleanup time within the authorized duration; lease only work whose bounded call timeout fits the remaining window. At cutoff, abort outstanding requests and checkpoint unfinished jobs, recording unknown remote completion/usage rather than claiming cancellation guarantees zero further provider work. No extra processing grace period unless authorized. Restarting resumes unfinished jobs instead of redownloading the corpus. Do not describe a queued job as completed.
 
 Retry only classified transient network/provider errors with capped backoff and `Retry-After`; provider auth failures, schema bugs and exhausted retries become visible blockers. Keep persistent quota accounting across runs with each provider's reset timezone, request costs and observed usage headers. Account for other clients using the same key by refreshing authoritative usage where available; otherwise use a conservative configured allocation and mark remaining quota unknown. Do not infer that our local request ledger equals total account usage. When an API's free quota or our conservative allocation is exhausted, pause that adapter until reset while independent queues continue. Retain a valid previous public export if a new one fails checks.
 
@@ -216,7 +216,7 @@ These are dependency order, not corpus stages. Once the loop exists, all queues 
 
 1. Define identities, evidence/schema contracts and job ledger; verify idempotence, version separation and reversible merges with adversarial fixtures.
 2. Add arXiv/OpenAlex/Hugging Face discovery, source acquisition and quota controls; verify restart pagination, duplicate ingestion and credential redaction. Add alphaXiv when its auth is available, then complementary adapters without blocking the rest.
-3. Connect the Pi model adapter and document parser; verify selected-account-only execution, long-paper inventory coverage, exact numeric/header grounding, incomplete-source behavior and safe parser isolation.
+3. Connect the Pi model adapter and document parser; verify proxy-only execution, long-paper inventory coverage, exact numeric/header grounding, incomplete-source behavior and safe parser isolation.
 4. Add per-paper appraisal, search exports and static UI; verify no unsupported claims or restricted source bytes enter public output, and inspect representative records while production curation continues.
 5. Publish the reviewed repository and site; report a first measured processing receipt. Further run duration is Anton's decision, not an automatic timer.
 
